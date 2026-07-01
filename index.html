@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MFC - Restaurant Ordering System</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="style.css?v=7">
+</head>
+
+<body>
+
+    <!-- Global Header/Navigation Bar -->
+    <header class="global-navbar">
+        <div class="navbar-logo"
+            onclick="switchScreen('landing'); window.history.pushState({}, '', window.location.pathname);"
+            style="cursor: pointer;" title="Go to Home Screen">
+            <span class="logo-icon small">🍽️</span>
+            <span>MFC</span>
+        </div>
+        <nav class="navbar-tabs hidden">
+            <button id="tab-customer" class="nav-tab active"
+                onclick="switchRole('customer', currentTable || 1)">Customer</button>
+            <button id="tab-kitchen" class="nav-tab" onclick="switchRole('kitchen')">Kitchen</button>
+            <button id="tab-owner" class="nav-tab" onclick="switchRole('owner')">Owner</button>
+        </nav>
+        <div class="navbar-actions">
+            <!-- Select Table Dropdown/Badge -->
+            <div class="table-selector-wrapper" style="position: relative;">
+                <button id="global-table-indicator" class="table-badge" onclick="toggleTableDropdown()"
+                    style="cursor: pointer; display: flex; align-items: center; gap: 4px; border: none; font-family: var(--font-heading);">
+                    Table 1 <span style="font-size: 0.6rem;">▼</span>
+                </button>
+                <div id="table-select-dropdown" class="table-dropdown hidden"
+                    style="position: absolute; top: 100%; right: 0; margin-top: 8px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-sm); box-shadow: var(--shadow-md); z-index: 1100; min-width: 110px; padding: 4px 0;">
+                    <button
+                        style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: white; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body);"
+                        onclick="setTableFromDropdown(1)">Table 1</button>
+                    <button
+                        style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: white; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body);"
+                        onclick="setTableFromDropdown(2)">Table 2</button>
+                    <button
+                        style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: white; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body);"
+                        onclick="setTableFromDropdown(3)">Table 3</button>
+                    <button
+                        style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: white; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body);"
+                        onclick="setTableFromDropdown(4)">Table 4</button>
+                    <button
+                        style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: white; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body);"
+                        onclick="setTableFromDropdown(5)">Table 5</button>
+                </div>
+            </div>
+            <button id="global-track-btn" class="btn-cart" onclick="toggleOrderTracking(true)"
+                style="margin-left: 10px;" title="Track Orders">
+                <span class="cart-icon">📋</span>
+                <span id="track-active-count" class="cart-count"
+                    style="background-color: var(--primary); display: none;">0</span>
+            </button>
+            <button id="global-cart-btn" class="btn-cart" onclick="toggleCart(true)" style="margin-left: 10px;">
+                <span class="cart-icon">🛒</span>
+                <span id="cart-count" class="cart-count">0</span>
+            </button>
+            <!-- Staff Selector Dropdown -->
+            <div id="global-staff-wrapper" class="staff-selector-wrapper"
+                style="position: relative; margin-left: 10px;">
+                <button id="staff-menu-btn" class="btn-cart" onclick="toggleStaffDropdown()" title="Staff Portals">
+                    <span class="cart-icon">⚙️</span>
+                </button>
+                <div id="staff-select-dropdown" class="table-dropdown hidden"
+                    style="position: absolute; top: 100%; right: 0; margin-top: 8px; background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-sm); box-shadow: var(--shadow-md); z-index: 1100; min-width: 120px; padding: 4px 0;">
+                    <button
+                        style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: white; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body); display: flex; align-items: center; gap: 8px;"
+                        onclick="switchStaffRole('kitchen')">🍳 Kitchen</button>
+                    <button
+                        style="width: 100%; text-align: left; padding: 8px 12px; background: transparent; border: none; color: white; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body); display: flex; align-items: center; gap: 8px;"
+                        onclick="switchStaffRole('owner')">💼 Owner</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN APP WRAPPER -->
+    <div id="app">
+
+        <!-- ================= LANDING / SWITCHER SCREEN ================= -->
+        <section id="screen-landing" class="screen active">
+            <div class="landing-hero">
+                <div class="brand-logo">
+                    <span class="logo-icon">🍽️</span>
+                    <h1>MFC</h1>
+                </div>
+                <p class="tagline">Premium Tabletop Ordering & Kitchen Workflow</p>
+            </div>
+
+            <div class="landing-grid" style="display: flex; justify-content: center; width: 100%;">
+                <!-- Customer Card -->
+                <div class="landing-card customer-card" style="max-width: 500px; width: 100%;">
+                    <div class="card-badge">No App Required</div>
+                    <h3>Customer Menu</h3>
+                    <p>Scan the table QR code or select a table below to start ordering delicious dishes directly to
+                        your table.</p>
+                    <div class="select-table-wrapper">
+                        <label for="landing-table-select">Select Your Table Number:</label>
+                        <select id="landing-table-select">
+                            <option value="1">Table 1</option>
+                            <option value="2">Table 2</option>
+                            <option value="3">Table 3</option>
+                            <option value="4">Table 4</option>
+                            <option value="5">Table 5</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="enterCustomerFromLanding()">Enter Customer Portal</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= CUSTOMER PORTAL ================= -->
+        <section id="screen-customer" class="screen">
+
+            <!-- Category Navbar -->
+            <div id="category-bar" class="category-bar">
+                <!-- Dynamically Rendered Categories -->
+            </div>
+
+            <!-- Menu Search & Filter -->
+            <div class="menu-filters">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="menu-search" placeholder="Search delicious dishes..." oninput="filterMenu()">
+                </div>
+            </div>
+
+            <!-- Menu List -->
+            <main class="menu-container">
+                <div id="menu-grid" class="menu-grid">
+                    <!-- Dynamically Rendered Menu Cards -->
+                </div>
+            </main>
+
+            <!-- Cart Drawer/Modal -->
+            <div id="cart-drawer" class="cart-drawer">
+                <div class="drawer-overlay" onclick="toggleCart(false)"></div>
+                <div class="drawer-content">
+                    <div class="drawer-header">
+                        <h3>Your Order Cart</h3>
+                        <button class="btn-close" onclick="toggleCart(false)">✕</button>
+                    </div>
+                    <div id="cart-items" class="cart-items-container">
+                        <!-- Dynamically Rendered Cart Items -->
+                    </div>
+                    <div class="drawer-footer">
+                        <div class="summary-line">
+                            <span>Subtotal</span>
+                            <span id="cart-total-amount">₹0.00</span>
+                        </div>
+                        <button class="btn btn-primary btn-block" onclick="submitOrder()">
+                            Submit Order to Kitchen
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Tracking Drawer/Modal -->
+            <div id="tracking-drawer" class="cart-drawer">
+                <div class="drawer-overlay" onclick="toggleOrderTracking(false)"></div>
+                <div class="drawer-content">
+                    <div class="drawer-header">
+                        <h3 style="display: flex; align-items: center; gap: 8px;">
+                            <span>📋 Track Orders</span>
+                            <span class="table-badge" id="tracking-table-indicator" style="margin: 0;">Table --</span>
+                        </h3>
+                        <button class="btn-close" onclick="toggleOrderTracking(false)">✕</button>
+                    </div>
+                    <div id="tracking-items" class="cart-items-container"
+                        style="display: flex; flex-direction: column; gap: 24px;">
+                        <!-- Dynamically Rendered Tracked Orders -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Success Alert Modal -->
+            <div id="order-success-modal" class="modal">
+                <div class="modal-content">
+                    <div class="success-checkmark">
+                        <div class="check-icon">
+                            <span class="icon-line line-tip"></span>
+                            <span class="icon-line line-long"></span>
+                            <div class="icon-circle"></div>
+                            <div class="icon-fix"></div>
+                        </div>
+                    </div>
+                    <h3>Order Sent to Kitchen!</h3>
+                    <p>Your food is being prepared. You can track progress or place another order.</p>
+                    <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 15px;">
+                        <button class="btn btn-primary btn-block"
+                            onclick="closeSuccessModal(); toggleOrderTracking(true);">Track Progress 📋</button>
+                        <button class="btn btn-secondary btn-block" onclick="closeSuccessModal()">Order More Food
+                            🛒</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= KITCHEN LOGIN ================= -->
+        <section id="screen-kitchen-login" class="screen">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h2>🍳 Kitchen Portal</h2>
+                    <p>Enter kitchen credentials to view order queue</p>
+                </div>
+                <form id="kitchen-login-form" onsubmit="handleAuth(event, 'kitchen')">
+                    <div class="form-group">
+                        <label for="kitchen-username">Username</label>
+                        <input type="text" id="kitchen-username" required placeholder="Type 'kitchen'">
+                    </div>
+                    <div class="form-group">
+                        <label for="kitchen-password">Password</label>
+                        <input type="password" id="kitchen-password" required placeholder="Type 'kitchen'">
+                    </div>
+                    <div class="error-msg" id="kitchen-auth-error"></div>
+                    <button type="submit" class="btn btn-primary btn-block">Log In</button>
+                </form>
+                <div class="helper-login">
+                    <p>💡 Quick Tip: Use username <strong>kitchen</strong> and password <strong>kitchen</strong></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= KITCHEN STAFF PORTAL ================= -->
+        <section id="screen-kitchen" class="screen">
+            <div class="screen-title-bar"
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <h2 style="font-size: 1.5rem;">🍳 Kitchen Order Board</h2>
+                    <span class="live-indicator"><span class="pulse-dot"></span>Live Sync</span>
+                </div>
+                <button class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.85rem;"
+                    onclick="logout('kitchen')">Logout</button>
+            </div>
+
+            <div class="kitchen-columns">
+                <!-- NEW ORDERS -->
+                <div class="kitchen-col" id="col-new">
+                    <div class="col-header bg-new">
+                        <h3>New Orders</h3>
+                        <span class="count-badge" id="count-new">0</span>
+                    </div>
+                    <div class="ticket-list" id="list-new">
+                        <!-- Dynamic tickets -->
+                    </div>
+                </div>
+
+                <!-- PREPARING -->
+                <div class="kitchen-col" id="col-preparing">
+                    <div class="col-header bg-preparing">
+                        <h3>Preparing</h3>
+                        <span class="count-badge" id="count-preparing">0</span>
+                    </div>
+                    <div class="ticket-list" id="list-preparing">
+                        <!-- Dynamic tickets -->
+                    </div>
+                </div>
+
+                <!-- READY FOR SERVICE -->
+                <div class="kitchen-col" id="col-ready">
+                    <div class="col-header bg-ready">
+                        <h3>Ready</h3>
+                        <span class="count-badge" id="count-ready">0</span>
+                    </div>
+                    <div class="ticket-list" id="list-ready">
+                        <!-- Dynamic tickets -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= OWNER LOGIN ================= -->
+        <section id="screen-owner-login" class="screen">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h2>💼 Owner Dashboard Login</h2>
+                    <p>Enter owner credentials to manage bills</p>
+                </div>
+                <form id="owner-login-form" onsubmit="handleAuth(event, 'owner')">
+                    <div class="form-group">
+                        <label for="owner-username">Username</label>
+                        <input type="text" id="owner-username" required placeholder="Type 'owner'">
+                    </div>
+                    <div class="form-group">
+                        <label for="owner-password">Password</label>
+                        <input type="password" id="owner-password" required placeholder="Type 'owner'">
+                    </div>
+                    <div class="error-msg" id="owner-auth-error"></div>
+                    <button type="submit" class="btn btn-primary btn-block">Log In</button>
+                </form>
+                <div class="helper-login">
+                    <p>💡 Quick Tip: Use username <strong>owner</strong> and password <strong>owner</strong></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= OWNER PORTAL ================= -->
+        <section id="screen-owner" class="screen">
+            <div class="screen-title-bar"
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <h2 style="font-size: 1.5rem;">💼 Owner Billing Dashboard</h2>
+                    <span class="live-indicator"><span class="pulse-dot"></span>Active Tables</span>
+                </div>
+                <button class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.85rem;"
+                    onclick="logout('owner')">Logout</button>
+            </div>
+
+            <div class="owner-layout">
+                <!-- Table Analytics & Active List -->
+                <div class="owner-main">
+                    <div class="owner-summary-grid">
+                        <div class="summary-card">
+                            <h4>Total Active Orders</h4>
+                            <p id="owner-stat-active">0</p>
+                        </div>
+                        <div class="summary-card">
+                            <h4>Subtotal Revenue</h4>
+                            <p id="owner-stat-revenue">₹0.00</p>
+                        </div>
+                    </div>
+
+                    <h3>Table Orders Overview</h3>
+                    <div class="table-billing-grid" id="owner-tables-grid">
+                        <!-- Active Table Billing Summary Cards -->
+                    </div>
+                </div>
+
+                <!-- Billing Sidebar (Checkout/Invoice Generation) -->
+                <div class="owner-sidebar">
+                    <div class="billing-calculator-card" id="billing-calc-card">
+                        <div class="calc-empty-state" id="calc-empty-msg">
+                            <span class="calc-icon">🧾</span>
+                            <h4>Select a Table Order to Generate Bill</h4>
+                            <p>Click "Generate Bill" on any active table card to review items, apply discounts, and
+                                print invoice.</p>
+                        </div>
+                        <div class="calc-active-state hidden" id="calc-active-form">
+                            <h3>Billing Invoice Generator</h3>
+                            <div class="selected-table-info">
+                                <span class="badge" id="calc-table-badge">Table --</span>
+                                <span class="status-badge" id="calc-status-badge">Status</span>
+                            </div>
+
+                            <div class="invoice-items-summary" id="calc-items-list">
+                                <!-- Itemized subtotal list -->
+                            </div>
+
+                            <div class="billing-control-row">
+                                <label for="calc-discount">Discount (%)</label>
+                                <div class="discount-input-wrapper">
+                                    <input type="number" id="calc-discount" min="0" max="100" value="0"
+                                        oninput="recalculateInvoice()">
+                                    <span>%</span>
+                                </div>
+                            </div>
+
+                            <div class="billing-control-row">
+                                <label>GST Rate (Standard)</label>
+                                <span>18% (Subtotal + GST)</span>
+                            </div>
+
+                            <hr class="divider">
+
+                            <div class="bill-totals">
+                                <div class="total-row">
+                                    <span>Subtotal</span>
+                                    <span id="bill-subtotal">₹0.00</span>
+                                </div>
+                                <div class="total-row discount-row text-success">
+                                    <span>Discount Applied</span>
+                                    <span id="bill-discount">₹0.00</span>
+                                </div>
+                                <div class="total-row">
+                                    <span>GST (18%)</span>
+                                    <span id="bill-gst">₹0.00</span>
+                                </div>
+                                <div class="total-row grand-total">
+                                    <span>Grand Total</span>
+                                    <span id="bill-grand">₹0.00</span>
+                                </div>
+                            </div>
+
+                            <button id="btn-print-bill" class="btn btn-primary btn-block"
+                                onclick="openReceiptPrintModal()">
+                                Generate & Print Bill
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- PRINTABLE RECEIPT POPUP / MODAL (Hides everything else on window.print()) -->
+    <div id="receipt-modal" class="modal receipt-modal">
+        <div class="modal-content receipt-card">
+            <div class="receipt-header">
+                <h2>MFC</h2>
+                <p class="receipt-subtitle">Gourmet Dining Experience</p>
+                <p class="receipt-address">123 Culinary Boulevard, Food District</p>
+                <p class="receipt-phone">Ph: +91 98765 43210</p>
+            </div>
+
+            <hr class="receipt-divider">
+
+            <div class="receipt-meta">
+                <div><strong>Table:</strong> <span id="receipt-table-num">--</span></div>
+                <div><strong>Date:</strong> <span id="receipt-date">--/--/----</span></div>
+                <div><strong>Invoice #:</strong> <span id="receipt-invoice-id">SS-2026-0000</span></div>
+            </div>
+
+            <hr class="receipt-divider">
+
+            <table class="receipt-table">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                        <th class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody id="receipt-items-body">
+                    <!-- Dynamic Receipt Items -->
+                </tbody>
+            </table>
+
+            <hr class="receipt-divider">
+
+            <div class="receipt-summary">
+                <div class="receipt-summary-row">
+                    <span>Subtotal:</span>
+                    <span id="receipt-subtotal">₹0.00</span>
+                </div>
+                <div class="receipt-summary-row text-muted" id="receipt-discount-row">
+                    <span>Discount:</span>
+                    <span id="receipt-discount">₹0.00</span>
+                </div>
+                <div class="receipt-summary-row">
+                    <span>GST (18%):</span>
+                    <span id="receipt-gst">₹0.00</span>
+                </div>
+                <hr class="receipt-divider sub-divider">
+                <div class="receipt-summary-row grand-total">
+                    <span>Grand Total:</span>
+                    <span id="receipt-grand">₹0.00</span>
+                </div>
+            </div>
+
+            <hr class="receipt-divider">
+
+            <div class="receipt-footer">
+                <p>Thank you for dining with us!</p>
+                <p>Have a wonderful day!</p>
+            </div>
+
+            <div class="receipt-actions no-print">
+                <button class="btn btn-secondary" onclick="closeReceiptModal()">Close</button>
+                <button class="btn btn-primary" onclick="printReceipt()">Print Invoice</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Logic -->
+    <script src="app.js?v=7"></script>
+</body>
+
+</html>
